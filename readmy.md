@@ -20,7 +20,7 @@
 | **pgadmin** | `5050` | `80` | TCP | `dpage/pgadmin4:latest` (pgAdmin 4 Web UI) |
 | **pihole** | `53`<br>`9015` | `53`<br>`80` | TCP / UDP<br>TCP | `pihole/pihole:latest` (DNS Server / Web UI) |
 | **portainer** | `9000`, `9443` | `9000`, `9443` | TCP | `portainer/portainer-ce:latest` (Portainer Web UI) |
-| **postgis** | `5432` | `5432` | TCP | `postgis/postgis:18-3.6` (PostgreSQL / PostGIS Database) |
+| **postgis** | `5432` | `5432` | TCP | `postgis-timescale:18` (PostgreSQL 18 / PostGIS / TimescaleDB, сборка из `postgis/Dockerfile`) |
 | **qbit** | `6881` | `6881` | TCP / UDP | `linuxserver/qbittorrent:latest` (qBittorrent Peer Port) |
 | **redis** | `6379` | `6379` | TCP | `redis:latest` (Redis Key-Value Database) |
 | **redis-ui-registry-1** | `7843` | `7843` | TCP | `patrikx3/p3x-redis-ui:latest` (Redis UI Web) |

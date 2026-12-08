@@ -1,7 +1,13 @@
 services:
   postgis:
-    image: postgis/postgis:18-3.6
+    build: .
+    image: postgis-timescale:18
     container_name: postgis
+    command: >
+      postgres
+      -c shared_preload_libraries=timescaledb
+      -c timescaledb.telemetry_level=off
+      -c max_worker_processes=16
     environment:
       POSTGRES_PASSWORD: dockerpass
     volumes:
