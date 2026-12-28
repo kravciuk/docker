@@ -25,13 +25,15 @@ services:
     restart: unless-stopped
 
     ports:
-      - "8131:8428"
+      # пароля нет, поэтому только с самого сервера
+      - "127.0.0.1:8131:8428"
 
     volumes:
       - ./victoriametrics:/victoria-metrics-data
 
     command:
       - "-storageDataPath=/victoria-metrics-data"
+      - "-retentionPeriod=12" # месяцев
 
 
   grafana:
@@ -44,6 +46,17 @@ services:
 
     volumes:
       - ./grafana:/var/lib/grafana
+      - ./grafana-provisioning:/etc/grafana/provisioning:ro
+      - ./grafana-dashboards:/etc/grafana/dashboards:ro
+
+    environment:
+      GF_SERVER_ROOT_URL: https://grafana.collection.xtweb.eu
+      TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:?не задан в .env}
+      TELEGRAM_CHAT_ID: ${TELEGRAM_CHAT_ID:?не задан в .env}
+
+    networks:
+      - default
+      - web
 
     depends_on:
       - victorialogs
@@ -81,8 +94,48 @@ services:
       - "-remoteWrite.url=http://victoriametrics:8428/api/v1/write"
       - "-remoteWrite.tmpDataPath=/vmagent-data"
 
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+
     depends_on:
       - victoriametrics
+
+
+  # Метрики сервера: процессор, память, диски, температуры.
+  # Слушает только docker0, из локальной сети недоступен.
+  node_exporter:
+    image: prom/node-exporter:v1.13.1
+    container_name: node_exporter
+    restart: unless-stopped
+    network_mode: host
+    pid: host
+
+    volumes:
+      - /:/host:ro,rslave
+
+    command:
+      - "--path.rootfs=/host"
+      - "--web.listen-address=172.17.0.1:9101"
+      - "--collector.filesystem.mount-points-exclude=^/(dev|proc|run|sys|snap|var/lib/docker|var/lib/containerd|var/snap)($$|/)"
+
+
+  # SMART. Только NVMe: USB-корпус sda (Seagate) не пропускает SMART-запросы
+  smartctl_exporter:
+    image: prometheuscommunity/smartctl-exporter:v0.15.0
+    container_name: smartctl_exporter
+    restart: unless-stopped
+    user: root
+    cap_drop:
+      - ALL
+    cap_add:
+      - SYS_RAWIO
+      - SYS_ADMIN
+    devices:
+      - /dev/nvme0:/dev/nvme0
+
+    command:
+      - "--smartctl.device=/dev/nvme0"
+      - "--smartctl.interval=300s"
 
 
 networks:

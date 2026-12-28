@@ -1,0 +1,488 @@
+apiVersion: 1
+groups:
+- orgId: 1
+  name: server
+  folder: Сервер
+  interval: 1m
+  rules:
+  - uid: srv-disk-85
+    title: Диск заполнен больше чем на 85%
+    condition: B
+    for: 10m
+    noDataState: OK
+    execErrState: KeepLast
+    labels:
+      severity: warning
+    annotations:
+      summary: Заканчивается место на диске
+    data:
+    - refId: A
+      relativeTimeRange:
+        from: 600
+        to: 0
+      datasourceUid: victoriametrics
+      model:
+        refId: A
+        expr: 100 - 100 * node_filesystem_avail_bytes{fstype="ext4"} / node_filesystem_size_bytes{fstype="ext4"}
+        instant: true
+        range: false
+        intervalMs: 30000
+        maxDataPoints: 100
+    - refId: B
+      relativeTimeRange:
+        from: 0
+        to: 0
+      datasourceUid: __expr__
+      model:
+        refId: B
+        type: threshold
+        expression: A
+        conditions:
+        - evaluator:
+            type: gt
+            params:
+            - 85
+  - uid: srv-disk-95
+    title: Диск заполнен больше чем на 95%
+    condition: B
+    for: 5m
+    noDataState: OK
+    execErrState: KeepLast
+    labels:
+      severity: critical
+    annotations:
+      summary: Место на диске почти закончилось
+    data:
+    - refId: A
+      relativeTimeRange:
+        from: 600
+        to: 0
+      datasourceUid: victoriametrics
+      model:
+        refId: A
+        expr: 100 - 100 * node_filesystem_avail_bytes{fstype="ext4"} / node_filesystem_size_bytes{fstype="ext4"}
+        instant: true
+        range: false
+        intervalMs: 30000
+        maxDataPoints: 100
+    - refId: B
+      relativeTimeRange:
+        from: 0
+        to: 0
+      datasourceUid: __expr__
+      model:
+        refId: B
+        type: threshold
+        expression: A
+        conditions:
+        - evaluator:
+            type: gt
+            params:
+            - 95
+  - uid: srv-mem
+    title: Мало свободной памяти
+    condition: B
+    for: 10m
+    noDataState: OK
+    execErrState: KeepLast
+    labels:
+      severity: warning
+    annotations:
+      summary: Доступно меньше 10% памяти
+    data:
+    - refId: A
+      relativeTimeRange:
+        from: 600
+        to: 0
+      datasourceUid: victoriametrics
+      model:
+        refId: A
+        expr: 100 * node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes
+        instant: true
+        range: false
+        intervalMs: 30000
+        maxDataPoints: 100
+    - refId: B
+      relativeTimeRange:
+        from: 0
+        to: 0
+      datasourceUid: __expr__
+      model:
+        refId: B
+        type: threshold
+        expression: A
+        conditions:
+        - evaluator:
+            type: lt
+            params:
+            - 10
+  - uid: srv-cpu
+    title: Высокая загрузка процессора
+    condition: B
+    for: 15m
+    noDataState: OK
+    execErrState: KeepLast
+    labels:
+      severity: warning
+    annotations:
+      summary: Процессор занят больше чем на 90%
+    data:
+    - refId: A
+      relativeTimeRange:
+        from: 600
+        to: 0
+      datasourceUid: victoriametrics
+      model:
+        refId: A
+        expr: 100 - 100 * avg(rate(node_cpu_seconds_total{mode="idle"}[5m]))
+        instant: true
+        range: false
+        intervalMs: 30000
+        maxDataPoints: 100
+    - refId: B
+      relativeTimeRange:
+        from: 0
+        to: 0
+      datasourceUid: __expr__
+      model:
+        refId: B
+        type: threshold
+        expression: A
+        conditions:
+        - evaluator:
+            type: gt
+            params:
+            - 90
+  - uid: srv-cpu-temp
+    title: Перегрев процессора
+    condition: B
+    for: 5m
+    noDataState: OK
+    execErrState: KeepLast
+    labels:
+      severity: critical
+    annotations:
+      summary: Процессор горячее 90 °C
+    data:
+    - refId: A
+      relativeTimeRange:
+        from: 600
+        to: 0
+      datasourceUid: victoriametrics
+      model:
+        refId: A
+        expr: max(node_hwmon_temp_celsius * on(chip) group_left(chip_name) node_hwmon_chip_names{chip_name="k10temp"})
+        instant: true
+        range: false
+        intervalMs: 30000
+        maxDataPoints: 100
+    - refId: B
+      relativeTimeRange:
+        from: 0
+        to: 0
+      datasourceUid: __expr__
+      model:
+        refId: B
+        type: threshold
+        expression: A
+        conditions:
+        - evaluator:
+            type: gt
+            params:
+            - 90
+  - uid: nvme-temp
+    title: Перегрев NVMe
+    condition: B
+    for: 10m
+    noDataState: OK
+    execErrState: KeepLast
+    labels:
+      severity: warning
+    annotations:
+      summary: NVMe горячее 70 °C
+    data:
+    - refId: A
+      relativeTimeRange:
+        from: 600
+        to: 0
+      datasourceUid: victoriametrics
+      model:
+        refId: A
+        expr: smartctl_device_temperature{temperature_type="current"}
+        instant: true
+        range: false
+        intervalMs: 30000
+        maxDataPoints: 100
+    - refId: B
+      relativeTimeRange:
+        from: 0
+        to: 0
+      datasourceUid: __expr__
+      model:
+        refId: B
+        type: threshold
+        expression: A
+        conditions:
+        - evaluator:
+            type: gt
+            params:
+            - 70
+  - uid: nvme-smart
+    title: 'NVMe: SMART не пройден'
+    condition: B
+    for: 0s
+    noDataState: OK
+    execErrState: KeepLast
+    labels:
+      severity: critical
+    annotations:
+      summary: Диск сообщает о неисправности, проверьте бэкапы
+    data:
+    - refId: A
+      relativeTimeRange:
+        from: 600
+        to: 0
+      datasourceUid: victoriametrics
+      model:
+        refId: A
+        expr: smartctl_device_smart_status
+        instant: true
+        range: false
+        intervalMs: 30000
+        maxDataPoints: 100
+    - refId: B
+      relativeTimeRange:
+        from: 0
+        to: 0
+      datasourceUid: __expr__
+      model:
+        refId: B
+        type: threshold
+        expression: A
+        conditions:
+        - evaluator:
+            type: lt
+            params:
+            - 1
+  - uid: nvme-warning
+    title: 'NVMe: критическое предупреждение'
+    condition: B
+    for: 0s
+    noDataState: OK
+    execErrState: KeepLast
+    labels:
+      severity: critical
+    annotations:
+      summary: Диск выставил флаг критического предупреждения
+    data:
+    - refId: A
+      relativeTimeRange:
+        from: 600
+        to: 0
+      datasourceUid: victoriametrics
+      model:
+        refId: A
+        expr: smartctl_device_critical_warning
+        instant: true
+        range: false
+        intervalMs: 30000
+        maxDataPoints: 100
+    - refId: B
+      relativeTimeRange:
+        from: 0
+        to: 0
+      datasourceUid: __expr__
+      model:
+        refId: B
+        type: threshold
+        expression: A
+        conditions:
+        - evaluator:
+            type: gt
+            params:
+            - 0
+  - uid: nvme-wear
+    title: 'NVMe: износ больше 80%'
+    condition: B
+    for: 0s
+    noDataState: OK
+    execErrState: KeepLast
+    labels:
+      severity: warning
+    annotations:
+      summary: Ресурс диска подходит к концу
+    data:
+    - refId: A
+      relativeTimeRange:
+        from: 600
+        to: 0
+      datasourceUid: victoriametrics
+      model:
+        refId: A
+        expr: smartctl_device_percentage_used
+        instant: true
+        range: false
+        intervalMs: 30000
+        maxDataPoints: 100
+    - refId: B
+      relativeTimeRange:
+        from: 0
+        to: 0
+      datasourceUid: __expr__
+      model:
+        refId: B
+        type: threshold
+        expression: A
+        conditions:
+        - evaluator:
+            type: gt
+            params:
+            - 80
+  - uid: nvme-errors
+    title: 'NVMe: ошибки данных'
+    condition: B
+    for: 0s
+    noDataState: OK
+    execErrState: KeepLast
+    labels:
+      severity: critical
+    annotations:
+      summary: Диск сообщает об ошибках данных
+    data:
+    - refId: A
+      relativeTimeRange:
+        from: 600
+        to: 0
+      datasourceUid: victoriametrics
+      model:
+        refId: A
+        expr: smartctl_device_media_errors
+        instant: true
+        range: false
+        intervalMs: 30000
+        maxDataPoints: 100
+    - refId: B
+      relativeTimeRange:
+        from: 0
+        to: 0
+      datasourceUid: __expr__
+      model:
+        refId: B
+        type: threshold
+        expression: A
+        conditions:
+        - evaluator:
+            type: gt
+            params:
+            - 0
+  - uid: disk-readonly
+    title: Диск только для чтения
+    condition: B
+    for: 1m
+    noDataState: OK
+    execErrState: KeepLast
+    labels:
+      severity: critical
+    annotations:
+      summary: Файловая система перешла в режим только для чтения
+    data:
+    - refId: A
+      relativeTimeRange:
+        from: 600
+        to: 0
+      datasourceUid: victoriametrics
+      model:
+        refId: A
+        expr: node_filesystem_readonly{fstype="ext4"}
+        instant: true
+        range: false
+        intervalMs: 30000
+        maxDataPoints: 100
+    - refId: B
+      relativeTimeRange:
+        from: 0
+        to: 0
+      datasourceUid: __expr__
+      model:
+        refId: B
+        type: threshold
+        expression: A
+        conditions:
+        - evaluator:
+            type: gt
+            params:
+            - 0
+  - uid: sda-missing
+    title: Пропал диск /mnt/sda1
+    condition: B
+    for: 2m
+    noDataState: OK
+    execErrState: KeepLast
+    labels:
+      severity: critical
+    annotations:
+      summary: 'USB-диск не смонтирован: на нём данные OpenCloud и бэкапы'
+    data:
+    - refId: A
+      relativeTimeRange:
+        from: 600
+        to: 0
+      datasourceUid: victoriametrics
+      model:
+        refId: A
+        expr: absent(node_filesystem_size_bytes{mountpoint="/mnt/sda1"}) and on() (up{job="node"} == 1)
+        instant: true
+        range: false
+        intervalMs: 30000
+        maxDataPoints: 100
+    - refId: B
+      relativeTimeRange:
+        from: 0
+        to: 0
+      datasourceUid: __expr__
+      model:
+        refId: B
+        type: threshold
+        expression: A
+        conditions:
+        - evaluator:
+            type: gt
+            params:
+            - 0
+  - uid: metrics-down
+    title: Метрики не поступают
+    condition: B
+    for: 5m
+    noDataState: Alerting
+    execErrState: Alerting
+    labels:
+      severity: warning
+    annotations:
+      summary: Сервис не отдаёт метрики
+    data:
+    - refId: A
+      relativeTimeRange:
+        from: 600
+        to: 0
+      datasourceUid: victoriametrics
+      model:
+        refId: A
+        expr: min by (job) (up)
+        instant: true
+        range: false
+        intervalMs: 30000
+        maxDataPoints: 100
+    - refId: B
+      relativeTimeRange:
+        from: 0
+        to: 0
+      datasourceUid: __expr__
+      model:
+        refId: B
+        type: threshold
+        expression: A
+        conditions:
+        - evaluator:
+            type: lt
+            params:
+            - 1

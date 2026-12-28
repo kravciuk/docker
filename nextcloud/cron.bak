@@ -1,0 +1,6 @@
+# Удалённые задания cron для Nextcloud (2026-12-28)
+# crontab пользователя vadim:
+*/30 * * * * docker exec -u www-data nextcloud php /var/www/html/cron.php
+
+# /etc/cron.daily/nextcloud (root, 755):
+docker exec -u www-data nextcloud php /var/www/html/cron.php
