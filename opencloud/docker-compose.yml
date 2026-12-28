@@ -1,0 +1,48 @@
+volumes:
+  opencloud_config:
+    driver: local
+    driver_opts:
+      o: bind
+      type: none
+      device: /mnt/sda1/opencloud/config
+  opencloud_data:
+    driver: local
+    driver_opts:
+      o: bind
+      type: none
+      device: /mnt/sda1/opencloud/data
+
+services:
+  opencloud:
+    container_name: opencloud
+    image: opencloudeu/opencloud:9.1.2
+    user: "1000:1000"
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    entrypoint: ["/bin/sh"]
+    # init создаёт конфиг со случайными секретами только при первом запуске
+    command: ["-c", "[ -f /etc/opencloud/opencloud.yaml ] || opencloud init --insecure false; exec opencloud server"]
+    volumes:
+      - opencloud_config:/etc/opencloud
+      - opencloud_data:/var/lib/opencloud
+    environment:
+      OC_URL: https://cloud.xtweb.eu
+      OC_INSECURE: "false"
+      OC_LOG_LEVEL: warn
+      # TLS завершает Cloudflare, до контейнера идёт HTTP через Angie
+      PROXY_TLS: "false"
+      PROXY_HTTP_ADDR: "0.0.0.0:9200"
+      # пароль учётной записи admin, действует только при первом запуске
+      IDM_ADMIN_PASSWORD: ${INITIAL_ADMIN_PASSWORD:?не задан в .env}
+      IDM_CREATE_DEMO_USERS: "false"
+      # убрать ссылку на спонсорство в левой панели
+      WEB_OPTION_DISABLE_SPONSOR_LINK: ${WEB_OPTION_DISABLE_SPONSOR_LINK:-false}
+    restart: unless-stopped
+    networks:
+      - web
+
+networks:
+  web:
+    external: true
