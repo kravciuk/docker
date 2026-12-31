@@ -138,6 +138,22 @@ services:
       - "--smartctl.interval=300s"
 
 
+  # Метрики роутера TP-Link Archer AX72: общий трафик и трафик по клиентам
+  router_exporter:
+    build: ./router-exporter
+    container_name: router_exporter
+    restart: unless-stopped
+    read_only: true
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+
+    environment:
+      ROUTER_HOST: 192.168.0.1
+      ROUTER_PASSWORD: ${ROUTER_PASSWORD:?не задан в .env}
+
+
 networks:
   web:
     name: web

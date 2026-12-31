@@ -1,0 +1,9 @@
+certifi==2026.11.20
+charset-normalizer==3.5.3
+idna==3.22
+macaddress==2.0.2
+prometheus_client==0.27.0
+pycryptodome==4.8.1
+requests==2.34.2
+tplinkrouterc6u==5.50.0
+urllib3==2.8.1
